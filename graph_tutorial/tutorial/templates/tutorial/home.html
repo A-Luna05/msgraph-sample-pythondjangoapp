@@ -2,12 +2,18 @@
      Licensed under the MIT License. -->
 
 {% extends "tutorial/layout.html" %}
+{% load static %}
 {% block content %}
 <div class="jumbotron">
   <h1>Python Graph Tutorial</h1>
   <p class="lead">This sample app shows how to use the Microsoft Graph API to access a user's data from Python</p>
   {% if user.is_authenticated %}
     <h4>Welcome {{ user.name }}!</h4>
+    {% if user.photo %}
+    <img src="{{ user.photo }}" alt="Profile Photo" class="rounded-circle" style="width: 100px;">
+    {% else %}
+    <img src="{% static 'tutorial/no-profile-photo.png' %}" alt="Profile Photo" class="rounded-circle" style="width: 100px;">
+    {% endif %}
     <p>Use the navigation bar at the top of the page to get started.</p>
   {% else %}
     <a href="{% url 'signin' %}" class="btn btn-primary btn-large">Click here to sign in</a>

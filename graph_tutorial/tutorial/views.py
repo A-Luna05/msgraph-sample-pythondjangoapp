@@ -2,13 +2,23 @@
 # Licensed under the MIT License.
 
 from datetime import datetime, timedelta
+import requests
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from dateutil import tz, parser
 from tutorial.auth_helper import (get_sign_in_flow, get_token_from_code, store_user,
     remove_user_and_token, get_token)
-from tutorial.graph_helper import get_user, get_iana_from_windows, get_calendar_events, create_event
+from tutorial.graph_helper import (
+    get_user,
+    get_iana_from_windows,
+    get_calendar_events,
+    create_event,
+    get_user_photo,
+    get_mail_folders,
+    get_inbox_messages,
+)
+from tutorial.graph_chat import clear_chat_history, run_graph_chat_turn
 
 def initialize_context(request):
     context = {}
@@ -42,9 +52,16 @@ def callback(request):
     # Make the token request
     result = get_token_from_code(request)
 
+    if 'access_token' not in result:
+        request.session['flash_error'] = {
+            'message': 'Could not obtain an access token',
+            'debug': result.get('error_description') or result.get('error') or str(result),
+        }
+        return HttpResponseRedirect(reverse('home'))
+
     #Get the user's profile
     user = get_user(result['access_token'])
-
+    user['photo'] = get_user_photo(result['access_token'])
     # Store user
     store_user(request, user)
     return HttpResponseRedirect(reverse('home'))
@@ -54,6 +71,57 @@ def sign_out(request):
     remove_user_and_token(request)
 
     return HttpResponseRedirect(reverse('home'))
+
+def mail(request):
+    context = initialize_context(request)
+    user = context['user']
+    if not user['is_authenticated']:
+        return HttpResponseRedirect(reverse('signin'))
+
+    token = get_token(request)
+    if not token:
+        return HttpResponseRedirect(reverse('signin'))
+
+    context.setdefault('errors', [])
+    context['mail_folders'] = {'value': []}
+    context['inbox_messages'] = []
+
+    try:
+        context['mail_folders'] = get_mail_folders(token)
+        inbox = get_inbox_messages(token)
+        if inbox and inbox.get('value'):
+            for msg in inbox['value']:
+                msg['receivedDateTime'] = parser.parse(msg['receivedDateTime'])
+            context['inbox_messages'] = inbox['value']
+    except requests.HTTPError as exc:
+        detail = str(exc)
+        if exc.response is not None:
+            try:
+                payload = exc.response.json()
+                err = payload.get('error', {})
+                if isinstance(err, dict) and err.get('message'):
+                    detail = f"{err.get('code', '')}: {err['message']}".strip(': ')
+                else:
+                    detail = exc.response.text or detail
+            except ValueError:
+                detail = exc.response.text or detail
+        context['errors'].append({
+            'message': (
+                'Microsoft Graph refused this mail request (403 almost always means '
+                'the token does not include mail scopes, or you need to sign in again).'
+            ),
+            'debug': (
+                f'{detail}\n\n'
+                'In Microsoft Entra ID → App registrations → your app → API permissions: '
+                'add delegated Microsoft Graph permissions Mail.ReadBasic or Mail.Read, '
+                'then Grant admin consent if your tenant requires it. '
+                'Match that in oauth_settings.yml under scopes (e.g. mail.readbasic), '
+                'then use Sign out here and sign in again.'
+            ),
+        })
+
+    return render(request, 'tutorial/mail.html', context)
+
 
 def calendar(request):
     context = initialize_context(request)
@@ -101,6 +169,38 @@ def calendar(request):
         context['events'] = events['value']
 
     return render(request, 'tutorial/calendar.html', context)
+
+
+def graph_chat(request):
+    context = initialize_context(request)
+    user = context['user']
+    if not user['is_authenticated']:
+        return HttpResponseRedirect(reverse('signin'))
+
+    token = get_token(request)
+    if not token:
+        return HttpResponseRedirect(reverse('signin'))
+
+    if request.method == 'POST':
+        if request.POST.get('clear'):
+            clear_chat_history(request)
+            return HttpResponseRedirect(reverse('graph_chat'))
+        text = (request.POST.get('message') or '').strip()
+        if text:
+            ui, chat_err = run_graph_chat_turn(request, user, token, text)
+            context['chat_messages'] = ui
+            if chat_err:
+                context.setdefault('errors', []).append({
+                    'message': 'Chat',
+                    'debug': chat_err,
+                })
+        else:
+            context['chat_messages'] = request.session.get('graph_chat_ui', [])
+    else:
+        context['chat_messages'] = request.session.get('graph_chat_ui', [])
+
+    return render(request, 'tutorial/chat.html', context)
+
 
 def new_event(request):
     context = initialize_context(request)

@@ -12,9 +12,20 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load .env from the usual place (next to manage.py) or common mistaken paths.
+for _env_path in (
+    BASE_DIR / '.env',
+    BASE_DIR / 'graph_tutorial' / '.env',
+    BASE_DIR / 'tutorial' / '.env',
+):
+    if _env_path.is_file():
+        load_dotenv(_env_path)
+        break
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/

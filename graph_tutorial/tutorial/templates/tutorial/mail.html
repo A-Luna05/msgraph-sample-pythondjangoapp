@@ -1,0 +1,85 @@
+<!-- Copyright (c) Microsoft Corporation.
+     Licensed under the MIT License. -->
+
+{% extends "tutorial/layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">Mail</h1>
+</div>
+
+<p class="text-muted mb-4">Folders from <code>GET /me/mailFolders</code> and recent Inbox messages from <code>GET /me/mailFolders/inbox/messages</code>.</p>
+
+<h2 class="h4 mb-3">Folders</h2>
+<div class="table-responsive mb-5">
+  <table class="table table-striped table-sm">
+    <thead class="thead-light">
+      <tr>
+        <th scope="col">Folder</th>
+        <th scope="col" class="text-right">Items</th>
+        <th scope="col" class="text-right">Unread</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if mail_folders.value %}
+        {% for folder in mail_folders.value %}
+          <tr>
+            <td>{{ folder.displayName }}</td>
+            <td class="text-right">{{ folder.totalItemCount|default:"—" }}</td>
+            <td class="text-right">
+              {% if folder.unreadItemCount %}
+                <span class="badge badge-primary">{{ folder.unreadItemCount }}</span>
+              {% else %}
+                <span class="text-muted">0</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="3" class="text-muted">No folders returned. Check <code>Mail.Read</code> / <code>Mail.ReadBasic</code> scopes and consent.</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h4 mb-3">Recent Inbox</h2>
+<div class="table-responsive">
+  <table class="table table-striped table-sm">
+    <thead class="thead-light">
+      <tr>
+        <th scope="col">From</th>
+        <th scope="col">Subject</th>
+        <th scope="col">Received</th>
+        <th scope="col" class="text-center">Read</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if inbox_messages %}
+        {% for msg in inbox_messages %}
+          <tr class="{% if not msg.isRead %}table-light font-weight-bold{% endif %}">
+            <td>
+              {% if msg.from and msg.from.emailAddress %}
+                {% if msg.from.emailAddress.name %}
+                  {{ msg.from.emailAddress.name }}
+                {% else %}
+                  {{ msg.from.emailAddress.address }}
+                {% endif %}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>{{ msg.subject|default:"(No subject)" }}</td>
+            <td>{{ msg.receivedDateTime|date:'n/j/Y g:i A' }}</td>
+            <td class="text-center">{% if msg.isRead %}<span class="text-muted">✓</span>{% else %}<span class="text-primary">●</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="4" class="text-muted">No messages loaded. Grant mail read permission and sign in again if needed.</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -4,7 +4,8 @@
 {% extends "tutorial/layout.html" %}
 {% block content %}
 <h1>Calendar</h1>
-<a href="/calendar/new" class="btn btn-light btn-sm mb-3">New event</a>
+<a href="{% url 'graph_chat' %}" class="btn btn-outline-primary btn-sm mb-3 mr-2">Chat</a>
+<a href="{% url 'newevent' %}" class="btn btn-light btn-sm mb-3">New event</a>
 <table class="table">
   <thead>
     <tr>

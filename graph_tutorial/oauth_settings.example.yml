@@ -5,4 +5,6 @@ scopes:
   - user.read
   - mailboxsettings.read
   - calendars.readwrite
+  # Needed for /me/mailFolders and /me/mailFolders/inbox/messages (add same API permission in Entra)
+  - mail.readbasic
 authority: "https://login.microsoftonline.com/common"

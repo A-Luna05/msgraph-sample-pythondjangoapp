@@ -1,0 +1,59 @@
+<!-- Copyright (c) Microsoft Corporation.
+     Licensed under the MIT License. -->
+
+{% extends "tutorial/layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h2 mb-0">Chat</h1>
+  <div>
+    <a href="{% url 'calendar' %}" class="btn btn-outline-secondary btn-sm mr-1">Calendar</a>
+    <a href="{% url 'mail' %}" class="btn btn-outline-secondary btn-sm">Mail</a>
+  </div>
+</div>
+
+<p class="text-muted small mb-3">
+  Ask about your calendar or inbox in plain language. Uses OpenAI with tools that call Microsoft Graph only
+  (list/create events; list folders; list recent Inbox messages). Needs
+  <code>OPENAI_API_KEY</code> and the same Graph scopes as the rest of the app (including
+  <code>mail.readbasic</code> or <code>mail.read</code> for mail). Optional: <code>OPENAI_MODEL</code>
+  (default <code>gpt-4o-mini</code>).
+</p>
+
+<div class="border rounded bg-light mb-3 p-3" style="min-height: 280px; max-height: 480px; overflow-y: auto;">
+  {% if chat_messages %}
+    {% for m in chat_messages %}
+      <div class="mb-3 {% if m.role == 'user' %}text-right{% endif %}">
+        <div class="d-inline-block text-left rounded p-2 {% if m.role == 'user' %}bg-primary text-white{% else %}bg-white border{% endif %}" style="max-width: 85%;">
+          <div class="small text-uppercase text-muted mb-1 {% if m.role == 'user' %}text-white-50{% endif %}">{{ m.role }}</div>
+          <div class="mb-0" style="white-space: pre-wrap;">{{ m.content }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="text-muted mb-0">
+      No messages yet. Try:
+      &ldquo;What is on my calendar tomorrow?&rdquo;,
+      &ldquo;Summarize my last five inbox subjects,&rdquo; or
+      &ldquo;Add a 30-minute meeting titled Demo at 3pm today.&rdquo;
+    </p>
+  {% endif %}
+</div>
+
+<form method="post" class="mb-2">
+  {% csrf_token %}
+  <div class="form-row align-items-end">
+    <div class="col">
+      <label class="sr-only" for="chat-message">Message</label>
+      <input type="text" class="form-control" id="chat-message" name="message" placeholder="Ask about mail or calendar…" autocomplete="off" required>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Send</button>
+    </div>
+  </div>
+</form>
+
+<form method="post" class="d-inline">
+  {% csrf_token %}
+  <button type="submit" name="clear" value="1" class="btn btn-outline-danger btn-sm">Clear conversation</button>
+</form>
+{% endblock %}

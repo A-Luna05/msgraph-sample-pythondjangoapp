@@ -19,6 +19,57 @@ def get_user(token):
     # Return the JSON result
     return user.json()
 
+def get_user_photo(token):
+    # https://learn.microsoft.com/en-us/graph/api/profilephoto-get
+    response = requests.get(
+        f'{GRAPH_URL}/me/photo/$value',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    mime = response.headers.get('Content-Type', 'image/jpeg')
+    return response.content, mime
+
+def get_mail_folders(token, top=25):
+    """List top-level folders (Inbox, Drafts, etc.). Requires Mail.Read or Mail.ReadBasic."""
+    response = requests.get(
+        f'{GRAPH_URL}/me/mailFolders',
+        headers={'Authorization': f'Bearer {token}'},
+        params={
+            '$top': str(top),
+            '$select': 'displayName,totalItemCount,unreadItemCount',
+        },
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def get_mailbox_settings(token):
+    """Full mailbox settings (auto-reply, working hours, etc.). Requires MailboxSettings.Read."""
+    response = requests.get(
+        f'{GRAPH_URL}/me/mailboxSettings',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def get_inbox_messages(token, top=10):
+    """Sample messages from Inbox. Requires Mail.Read or Mail.ReadBasic."""
+    response = requests.get(
+        f'{GRAPH_URL}/me/mailFolders/inbox/messages',
+        headers={'Authorization': f'Bearer {token}'},
+        params={
+            '$top': str(top),
+            '$select': 'subject,from,receivedDateTime,isRead',
+            '$orderby': 'receivedDateTime desc',
+        },
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def get_calendar_events(token, start, end, timezone):
     # Set headers
     headers = {
@@ -41,7 +92,7 @@ def get_calendar_events(token, start, end, timezone):
         headers=headers,
         params=query_params)
 
-    # Return the JSON result
+    events.raise_for_status()
     return events.json()
 
 def create_event(token, subject, start, end, attendees=None, body=None, timezone='UTC'):
@@ -85,9 +136,17 @@ def create_event(token, subject, start, end, attendees=None, body=None, timezone
         'Content-Type': 'application/json'
     }
 
-    requests.post(f'{GRAPH_URL}/me/events',
+    response = requests.post(
+        f'{GRAPH_URL}/me/events',
         headers=headers,
-        data=json.dumps(new_event))
+        data=json.dumps(new_event),
+        timeout=60,
+    )
+    response.raise_for_status()
+    if not response.content:
+        return {'received_empty_body': True, 'status_code': response.status_code}
+    data = response.json()
+    return data
 
 #/* spell-checker: disable */
 # Basic lookup for mapping Windows time zone identifiers to
