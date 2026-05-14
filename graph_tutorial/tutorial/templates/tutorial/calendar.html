@@ -6,6 +6,7 @@
 <h1>Calendar</h1>
 <a href="{% url 'graph_chat' %}" class="btn btn-outline-primary btn-sm mb-3 mr-2">Chat</a>
 <a href="{% url 'newevent' %}" class="btn btn-light btn-sm mb-3">New event</a>
+<p class="text-muted small">Showing about two weeks from the Sunday that starts the week that contains today (Graph <code>endDateTime</code> is exclusive, so the range is widened so “next Monday” events aren’t hidden).</p>
 <table class="table">
   <thead>
     <tr>

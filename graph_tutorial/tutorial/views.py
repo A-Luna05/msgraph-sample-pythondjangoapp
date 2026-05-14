@@ -143,13 +143,15 @@ def calendar(request):
         second=0,
         microsecond=0)
 
-    # Based on today, get the start of the week (Sunday)
+    # Sunday-starting week containing "today", then load two full weeks forward.
+    # calendarView endDateTime is exclusive; a single Sunday+7 window often misses
+    # the following Monday (e.g. chat-created "demo 2") so the table looked empty.
     if today.weekday() != 6:
         start = today - timedelta(days=today.isoweekday())
     else:
         start = today
 
-    end = start + timedelta(days=7)
+    end = start + timedelta(days=14)
 
     token = get_token(request)
 
